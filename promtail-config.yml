@@ -1,0 +1,76 @@
+# Promtail Configuration for Development
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: django
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: django
+          environment: development
+          __path__: /app/logs/django*.log
+
+  - job_name: celery
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: celery
+          environment: development
+          __path__: /app/logs/celery*.log
+
+  - job_name: nginx
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: nginx
+          environment: development
+          __path__: /var/log/nginx/*.log
+
+  - job_name: postgres
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: postgres
+          environment: development
+          __path__: /var/log/postgresql/*.log
+
+  - job_name: redis
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: redis
+          environment: development
+          __path__: /var/log/redis/*.log
+
+  # System logs
+  - job_name: system
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: system
+          environment: development
+          __path__: /var/log/syslog
+
+  # Application error logs
+  - job_name: errors
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: errors
+          environment: development
+          __path__: /app/logs/errors*.log

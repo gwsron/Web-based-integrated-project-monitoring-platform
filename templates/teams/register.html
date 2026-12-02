@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Sign Up - Project Monitor{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md">
+        <!-- Logo -->
+        <div class="text-center mb-8">
+            <a href="{% url 'dashboard:home' %}" class="inline-flex items-center gap-2 text-3xl font-bold text-primary-600 dark:text-primary-400">
+                <i data-lucide="layout-dashboard" class="w-10 h-10"></i>
+                <span>Project Monitor</span>
+            </a>
+            <p class="mt-4 text-gray-500 dark:text-gray-400">Create your account</p>
+        </div>
+        
+        <!-- Registration Form -->
+        <div class="card">
+            <div class="card-body p-6">
+                <form method="post" class="space-y-4">
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                    <div class="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm">
+                        {% for error in form.non_field_errors %}
+                        {{ error }}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="{{ form.first_name.id_for_label }}" class="form-label">First Name <span class="text-red-500">*</span></label>
+                            {{ form.first_name }}
+                            {% if form.first_name.errors %}
+                            <p class="text-red-500 text-sm mt-1">{{ form.first_name.errors }}</p>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <label for="{{ form.last_name.id_for_label }}" class="form-label">Last Name <span class="text-red-500">*</span></label>
+                            {{ form.last_name }}
+                            {% if form.last_name.errors %}
+                            <p class="text-red-500 text-sm mt-1">{{ form.last_name.errors }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="{{ form.username.id_for_label }}" class="form-label">Username <span class="text-red-500">*</span></label>
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                        <p class="text-red-500 text-sm mt-1">{{ form.username.errors }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div>
+                        <label for="{{ form.email.id_for_label }}" class="form-label">Email <span class="text-red-500">*</span></label>
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                        <p class="text-red-500 text-sm mt-1">{{ form.email.errors }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="{{ form.password1.id_for_label }}" class="form-label">Password <span class="text-red-500">*</span></label>
+                            <div class="relative">
+                                {{ form.password1 }}
+                                <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" onclick="togglePassword(this)">
+                                    <i data-lucide="eye" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                            {% if form.password1.errors %}
+                            <p class="text-red-500 text-sm mt-1">{{ form.password1.errors }}</p>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <label for="{{ form.password2.id_for_label }}" class="form-label">Confirm Password <span class="text-red-500">*</span></label>
+                            <div class="relative">
+                                {{ form.password2 }}
+                                <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" onclick="togglePassword(this)">
+                                    <i data-lucide="eye" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                            {% if form.password2.errors %}
+                            <p class="text-red-500 text-sm mt-1">{{ form.password2.errors }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                        <p class="text-sm text-blue-700 dark:text-blue-300">
+                            <i data-lucide="info" class="w-4 h-4 inline mr-1"></i>
+                            By creating an account, you agree to our <a href="#" class="underline">Terms of Service</a> and <a href="#" class="underline">Privacy Policy</a>.
+                        </p>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-full py-3">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i> Create Account
+                    </button>
+                </form>
+                
+                <div class="mt-6 text-center">
+                    <p class="text-gray-500 dark:text-gray-400">
+                        Already have an account? 
+                        <a href="{% url 'teams:login' %}" class="text-primary-600 hover:underline font-medium">Sign in</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_scripts %}
+<script>
+    function togglePassword(button) {
+        const input = button.previousElementSibling;
+        const icon = button.querySelector('i');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.setAttribute('data-lucide', 'eye-off');
+        } else {
+            input.type = 'password';
+            icon.setAttribute('data-lucide', 'eye');
+        }
+        lucide.createIcons();
+    }
+</script>
+{% endblock %}

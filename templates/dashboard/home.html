@@ -1,0 +1,283 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Project Monitor{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="max-w-full mx-auto px-4 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Dashboard</h1>
+        <p class="text-gray-500 dark:text-gray-400">Welcome back, {{ request.user.get_full_name|default:request.user.username }}! Here's what's happening.</p>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="card">
+            <div class="card-body">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Total Projects</p>
+                        <p id="stat-projects" class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ stats.total_projects }}</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
+                        <i data-lucide="folder-kanban" class="w-6 h-6 text-primary-600 dark:text-primary-400"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-body">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Active Projects</p>
+                        <p id="stat-active-projects" class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ stats.active_projects }}</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                        <i data-lucide="activity" class="w-6 h-6 text-green-600 dark:text-green-400"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-body">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">My Tasks</p>
+                        <p id="stat-my-tasks" class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ stats.my_tasks }}</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center">
+                        <i data-lucide="check-square" class="w-6 h-6 text-yellow-600 dark:text-yellow-400"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-body">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Overdue Tasks</p>
+                        <p id="stat-overdue-tasks" class="text-3xl font-bold text-red-600 dark:text-red-400">{{ stats.overdue_tasks }}</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                        <i data-lucide="alert-triangle" class="w-6 h-6 text-red-600 dark:text-red-400"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left Column: My Tasks & Overdue -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- My Tasks -->
+            <div class="card">
+                <div class="card-header flex items-center justify-between">
+                    <h2 class="text-lg font-semibold">My Tasks</h2>
+                    <a href="{% url 'tasks:list' %}?my_tasks=true" class="text-sm text-primary-600 hover:underline">View all</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if my_tasks %}
+                    <div class="divide-y divide-gray-200 dark:divide-gray-700">
+                        {% for task in my_tasks %}
+                        <div class="p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors" data-task-id="{{ task.id }}">
+                            <div class="flex items-start gap-3">
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <a href="{% url 'tasks:detail' project_pk=task.project.id pk=task.id %}" class="font-medium text-gray-900 dark:text-gray-100 hover:text-primary-600 truncate block">
+                                            {{ task.task_key }}: {{ task.title }}
+                                        </a>
+                                        <span class="badge badge-status-{{ task.status }}">{{ task.get_status_display }}</span>
+                                        <span class="badge badge-priority-{{ task.priority }}">{{ task.get_priority_display }}</span>
+                                    </div>
+                                    <div class="flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
+                                        <span class="truncate">{{ task.project.name }}</span>
+                                        {% if task.due_date %}
+                                            <span class="{% if task.is_overdue %}text-red-600 dark:text-red-400 font-medium{% endif %}">
+                                                <i data-lucide="calendar" class="w-3.5 h-3.5 inline"></i>
+                                                {{ task.due_date|date:"M d" }}
+                                                {% if task.is_overdue %}(Overdue){% endif %}
+                                            </span>
+                                        {% endif %}
+                                        {% if task.assignee %}
+                                            <span class="flex items-center gap-1">
+                                                <i data-lucide="user" class="w-3.5 h-3.5 inline"></i>
+                                                {{ task.assignee.get_full_name|default:task.assignee.username }}
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% if task.progress < 100 %}
+                                <div class="w-20">
+                                    <div class="progress">
+                                        <div class="progress-bar progress-primary" style="width: {{ task.progress }}%"></div>
+                                    </div>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 text-right mt-1">{{ task.progress }}%</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="empty-state">
+                        <i data-lucide="check-square" class="empty-state-icon"></i>
+                        <p class="empty-state-title">No tasks assigned</p>
+                        <p class="empty-state-description">You're all caught up! Enjoy your free time.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Overdue Tasks -->
+            {% if overdue_tasks %}
+            <div class="card border-l-4 border-red-500">
+                <div class="card-header flex items-center justify-between bg-red-50 dark:bg-red-900/20">
+                    <h2 class="text-lg font-semibold text-red-700 dark:text-red-300 flex items-center gap-2">
+                        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                        Overdue Tasks ({{ overdue_tasks.count }})
+                    </h2>
+                    <a href="{% url 'tasks:list' %}?overdue=true" class="text-sm text-red-600 hover:underline">View all</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="divide-y divide-gray-200 dark:divide-gray-700">
+                        {% for task in overdue_tasks %}
+                        <div class="p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                            <a href="{% url 'tasks:detail' project_pk=task.project.id pk=task.id %}" class="flex items-center gap-3">
+                                <span class="badge badge-status-{{ task.status }}">{{ task.get_status_display }}</span>
+                                <div class="flex-1 min-w-0">
+                                    <p class="font-medium text-gray-900 dark:text-gray-100 truncate">{{ task.task_key }}: {{ task.title }}</p>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ task.project.name }} • Due {{ task.due_date|date:"M d, Y" }}</p>
+                                </div>
+                                <span class="text-sm text-red-600 dark:text-red-400 font-medium">{{ task.days_until_due }} days overdue</span>
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Right Column: Recent Projects & Quick Actions -->
+        <div class="space-y-6">
+            <!-- Recent Projects -->
+            <div class="card">
+                <div class="card-header flex items-center justify-between">
+                    <h2 class="text-lg font-semibold">Recent Projects</h2>
+                    <a href="{% url 'projects:list' %}" class="text-sm text-primary-600 hover:underline">View all</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if user_projects %}
+                    <div class="divide-y divide-gray-200 dark:divide-gray-700">
+                        {% for project in user_projects %}
+                        <a href="{% url 'projects:detail' pk=project.id %}" class="block p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background-color: {{ project.primary_color }}20;">
+                                        <i data-lucide="folder-kanban" class="w-5 h-5" style="color: {{ project.primary_color }};"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium text-gray-900 dark:text-gray-100 truncate">{{ project.name }}</p>
+                                        <p class="text-sm text-gray-500 dark:text-gray-400">{{ project.key }} • {{ project.get_status_display }}</p>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="progress progress-sm" style="width: 60px; height: 4px;">
+                                        <div class="progress-bar progress-primary" style="width: {{ project.progress_percentage }}%"></div>
+                                    </div>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ project.progress_percentage }}%</p>
+                                </div>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="empty-state">
+                        <i data-lucide="folder-kanban" class="empty-state-icon"></i>
+                        <p class="empty-state-title">No projects yet</p>
+                        <p class="empty-state-description">Create your first project to get started.</p>
+                        <a href="{% url 'projects:create' %}" class="btn btn-primary mt-2"><i data-lucide="plus" class="w-4 h-4"></i> Create Project</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="text-lg font-semibold">Quick Actions</h2>
+                </div>
+                <div class="card-body">
+                    <div class="grid grid-cols-2 gap-3">
+                        <a href="{% url 'projects:create' %}" class="btn btn-secondary w-full justify-start gap-2 hover:bg-primary-50 dark:hover:bg-primary-900/20">
+                            <i data-lucide="plus-circle" class="w-5 h-5 text-primary-600"></i>
+                            New Project
+                        </a>
+                        <a href="{% url 'tasks:create' project_pk=user_projects.0.id %}" class="btn btn-secondary w-full justify-start gap-2" {% if not user_projects %}disabled{% endif %}>
+                            <i data-lucide="plus-square" class="w-5 h-5 text-green-600"></i>
+                            New Task
+                        </a>
+                        <a href="{% url 'dashboard:3d_scene_create' %}" class="btn btn-secondary w-full justify-start gap-2" {% if not ENABLE_3D_DASHBOARD %}disabled{% endif %}>
+                            <i data-lucide="cube" class="w-5 h-5 text-purple-600"></i>
+                            3D Scene
+                        </a>
+                        <a href="{% url 'analytics:dashboard' %}" class="btn btn-secondary w-full justify-start gap-2">
+                            <i data-lucide="bar-chart-3" class="w-5 h-5 text-blue-600"></i>
+                            Analytics
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Team Activity (if user has teams) -->
+            {% if request.user.memberships.exists %}
+            <div class="card">
+                <div class="card-header flex items-center justify-between">
+                    <h2 class="text-lg font-semibold">Team Activity</h2>
+                    <a href="{% url 'teams:list' %}" class="text-sm text-primary-600 hover:underline">View all</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_activity %}
+                    <div class="divide-y divide-gray-200 dark:divide-gray-700">
+                        {% for activity in recent_activity|slice:":5" %}
+                        <div class="activity-item px-4 py-3">
+                            <div class="activity-icon bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400">
+                                <i data-lucide="{% if activity.activity_type == 'created' %}plus{% elif activity.activity_type == 'updated' %}edit{% elif activity.activity_type == 'commented' %}message-square{% elif activity.activity_type == 'assigned' %}user-plus{% else %}activity{% endif %}" class="w-4 h-4"></i>
+                            </div>
+                            <div class="activity-content min-w-0">
+                                <p class="text-sm text-gray-900 dark:text-gray-100">
+                                    <span class="font-medium">{{ activity.user.get_full_name|default:activity.user.username }}</span>
+                                    {{ activity.get_activity_type_display }}
+                                    {% if activity.related_task %}<a href="{% url 'tasks:detail' project_pk=activity.related_task.project.id pk=activity.related_task.id %}" class="text-primary-600 hover:underline">{{ activity.related_task.task_key }}</a>{% endif %}
+                                </p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ activity.description }}</p>
+                            </div>
+                            <span class="activity-time">{{ activity.created_at|timesince }} ago</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="empty-state p-4">
+                        <p class="text-sm text-gray-500 dark:text-gray-400">No recent team activity</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

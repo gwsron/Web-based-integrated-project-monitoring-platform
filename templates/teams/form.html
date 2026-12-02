@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if team %}Edit{% else %}Create{% endif %} Team - Project Monitor{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-6">
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">{% if team %}Edit{% else %}Create{% endif %} Team</h1>
+        <p class="text-gray-500 dark:text-gray-400">{% if team %}Update team settings{% else %}Create a new team for collaboration{% endif %}</p>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data" class="space-y-6">
+                {% csrf_token %}
+                
+                {% if form.non_field_errors %}
+                <div class="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm">
+                    {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                </div>
+                {% endif %}
+                
+                <div class="border-b border-gray-200 dark:border-gray-700 pb-6">
+                    <h3 class="font-semibold mb-4">Basic Information</h3>
+                    
+                    <div>
+                        <label for="{{ form.name.id_for_label }}" class="form-label">Team Name <span class="text-red-500">*</span></label>
+                        {{ form.name }}
+                        {% if form.name.errors %}<p class="text-red-500 text-sm mt-1">{{ form.name.errors }}</p>{% endif %}
+                    </div>
+                    
+                    <div>
+                        <label for="{{ form.slug.id_for_label }}" class="form-label">Slug <span class="text-red-500">*</span></label>
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-2 bg-gray-100 dark:bg-gray-700 rounded-l-lg text-gray-500">{{ request.get_host }}/teams/</span>
+                            {{ form.slug }}
+                        </div>
+                        {% if form.slug.errors %}<p class="text-red-500 text-sm mt-1">{{ form.slug.errors }}</p>{% endif %}
+                        <p class="text-sm text-gray-500 mt-1">URL-friendly name (letters, numbers, hyphens)</p>
+                    </div>
+                    
+                    <div>
+                        <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+                        {{ form.description }}
+                        {% if form.description.errors %}<p class="text-red-500 text-sm mt-1">{{ form.description.errors }}</p>{% endif %}
+                    </div>
+                    
+                    <div>
+                        <label for="{{ form.logo.id_for_label }}" class="form-label">Logo</label>
+                        {{ form.logo }}
+                        {% if team and team.logo %}
+                        <div class="mt-2">
+                            <img src="{{ team.logo.url }}" alt="Current logo" class="w-16 h-16 rounded-lg object-cover">
+                            <p class="text-sm text-gray-500 mt-1">Current logo</p>
+                        </div>
+                        {% endif %}
+                        {% if form.logo.errors %}<p class="text-red-500 text-sm mt-1">{{ form.logo.errors }}</p>{% endif %}
+                    </div>
+                </div>
+                
+                <div class="border-b border-gray-200 dark:border-gray-700 py-6">
+                    <h3 class="font-semibold mb-4">Settings</h3>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                {{ form.is_public }}
+                                <span class="form-label mb-0">Public team (anyone can view)</span>
+                            </label>
+                        </div>
+                        <div>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                {{ form.allow_member_invites }}
+                                <span class="form-label mb-0">Allow members to invite others</span>
+                            </label>
+                        </div>
+                        <div>
+                            <label for="{{ form.default_member_role.id_for_label }}" class="form-label">Default Member Role</label>
+                            {{ form.default_member_role }}
+                        </div>
+                        <div>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                {{ form.enable_3d_view }}
+                                <span class="form-label mb-0">Enable 3D visualization</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="border-b border-gray-200 dark:border-gray-700 py-6">
+                    <h3 class="font-semibold mb-4">Brand Colors</h3>
+                    
+                    <div class="grid grid-cols-2 gap-6">
+                        <div>
+                            <label for="{{ form.primary_color.id_for_label }}" class="form-label">Primary Color</label>
+                            <div class="flex items-center gap-3">
+                                {{ form.primary_color }}
+                                <div class="w-10 h-10 rounded-lg border border-gray-300 dark:border-gray-600" style="background-color: {{ form.primary_color.value|default:'#3b82f6' }};" id="primary-color-preview"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="{{ form.secondary_color.id_for_label }}" class="form-label">Secondary Color</label>
+                            <div class="flex items-center gap-3">
+                                {{ form.secondary_color }}
+                                <div class="w-10 h-10 rounded-lg border border-gray-300 dark:border-gray-600" style="background-color: {{ form.secondary_color.value|default:'#8b5cf6' }};" id="secondary-color-preview"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-end gap-3 pt-4">
+                    <a href="{% if team %}{% url 'teams:detail' pk=team.id %}{% else %}{% url 'teams:list' %}{% endif %}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">{% if team %}Save Changes{% else %}Create Team{% endif %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% block extra_scripts %}
+<script>
+    document.querySelector('#{{ form.primary_color.id_for_label }}')?.addEventListener('input', function(e) {
+        document.getElementById('primary-color-preview').style.backgroundColor = e.target.value;
+    });
+    
+    document.querySelector('#{{ form.secondary_color.id_for_label }}')?.addEventListener('input', function(e) {
+        document.getElementById('secondary-color-preview').style.backgroundColor = e.target.value;
+    });
+</script>
+{% endblock %}

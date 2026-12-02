@@ -1,0 +1,117 @@
+{% load static %}
+
+<form hx-post="{% if task %}{% url 'tasks:update' project_pk=project.id pk=task.id %}{% else %}{% url 'tasks:create' project_pk=project.id %}{% endif %}" hx-target="#task-detail-modal" hx-swap="outerHTML" class="space-y-4">
+    {% csrf_token %}
+    
+    <div class="flex items-center justify-between">
+        <h3 class="font-semibold">{% if task %}Edit Task{% else %}Create Task{% endif %}</h3>
+        <button type="button" class="btn btn-ghost btn-sm btn-icon" onclick="this.closest('.modal-overlay').remove()">
+            <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+    </div>
+    
+    {% if form.non_field_errors %}
+    <div class="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm">
+        {{ form.non_field_errors }}
+    </div>
+    {% endif %}
+    
+    <div>
+        <label for="{{ form.title.id_for_label }}" class="form-label">Title <span class="text-red-500">*</span></label>
+        {{ form.title }}
+        {% if form.title.errors %}
+        <p class="text-red-500 text-sm mt-1">{{ form.title.errors }}</p>
+        {% endif %}
+    </div>
+    
+    <div>
+        <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+        {{ form.description }}
+        {% if form.description.errors %}
+        <p class="text-red-500 text-sm mt-1">{{ form.description.errors }}</p>
+        {% endif %}
+    </div>
+    
+    <div class="grid grid-cols-2 gap-4">
+        <div>
+            <label for="{{ form.task_type.id_for_label }}" class="form-label">Type</label>
+            {{ form.task_type }}
+        </div>
+        <div>
+            <label for="{{ form.priority.id_for_label }}" class="form-label">Priority</label>
+            {{ form.priority }}
+        </div>
+    </div>
+    
+    <div class="grid grid-cols-2 gap-4">
+        <div>
+            <label for="{{ form.status.id_for_label }}" class="form-label">Status</label>
+            {{ form.status }}
+        </div>
+        <div>
+            <label for="{{ form.assignee.id_for_label }}" class="form-label">Assignee</label>
+            {{ form.assignee }}
+        </div>
+    </div>
+    
+    <div class="grid grid-cols-2 gap-4">
+        <div>
+            <label for="{{ form.milestone.id_for_label }}" class="form-label">Milestone</label>
+            {{ form.milestone }}
+        </div>
+        <div>
+            <label for="{{ form.parent.id_for_label }}" class="form-label">Parent Task</label>
+            {{ form.parent }}
+        </div>
+    </div>
+    
+    <div class="grid grid-cols-2 gap-4">
+        <div>
+            <label for="{{ form.start_date.id_for_label }}" class="form-label">Start Date</label>
+            {{ form.start_date }}
+        </div>
+        <div>
+            <label for="{{ form.due_date.id_for_label }}" class="form-label">Due Date</label>
+            {{ form.due_date }}
+        </div>
+    </div>
+    
+    <div>
+        <label for="{{ form.estimated_hours.id_for_label }}" class="form-label">Estimated Hours</label>
+        {{ form.estimated_hours }}
+    </div>
+    
+    <div>
+        <label class="form-label">Tags</label>
+        <div class="flex flex-wrap gap-2">
+            {% for tag in form.tags.field.queryset %}
+            <label class="flex items-center gap-1 cursor-pointer">
+                <input type="checkbox" name="tags" value="{{ tag.id }}" class="form-checkbox" {% if tag in form.tags.value|default_if_none:"" %}checked{% endif %}>
+                <span class="badge" style="background-color: {{ tag.color }}20; color: {{ tag.color }}; border: 1px solid {{ tag.color }};">{{ tag.name }}</span>
+            </label>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div class="flex items-center gap-2">
+        {{ form.is_blocked }}
+        <label for="{{ form.is_blocked.id_for_label }}" class="form-label mb-0">Blocked</label>
+    </div>
+    
+    <div id="block-reason-field" class="{% if not form.is_blocked.value %}hidden{% endif %}">
+        <label for="{{ form.block_reason.id_for_label }}" class="form-label">Block Reason</label>
+        {{ form.block_reason }}
+    </div>
+    
+    <div class="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+        <button type="button" class="btn btn-secondary" onclick="this.closest('.modal-overlay').remove()">Cancel</button>
+        <button type="submit" class="btn btn-primary">{% if task %}Save Changes{% else %}Create Task{% endif %}</button>
+    </div>
+</form>
+
+<script>
+    // Toggle block reason field
+    document.querySelector('#{{ form.is_blocked.id_for_label }}')?.addEventListener('change', function(e) {
+        document.getElementById('block-reason-field').classList.toggle('hidden', !e.target.checked);
+    });
+</script>

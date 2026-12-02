@@ -1,0 +1,104 @@
+{% load static %}
+
+<article class="card group hover:shadow-lg transition-shadow" data-project-id="{{ project.id }}">
+    <div class="overflow-hidden">
+        <div class="h-4" style="background: linear-gradient(90deg, {{ project.primary_color }}, {{ project.secondary_color }});"></div>
+    </div>
+    
+    <div class="card-body">
+        <div class="flex items-start justify-between mb-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background-color: {{ project.primary_color }}20;">
+                    <i data-lucide="folder-kanban" class="w-5 h-5" style="color: {{ project.primary_color }};"></i>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-gray-900 dark:text-gray-100 truncate">{{ project.name }}</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ project.key }}</p>
+                </div>
+            </div>
+            <span class="badge badge-status-{{ project.status }}">{{ project.get_status_display }}</span>
+        </div>
+        
+        {% if project.description %}
+        <p class="text-sm text-gray-500 dark:text-gray-400 mb-4 line-clamp-2">{{ project.description }}</p>
+        {% endif %}
+        
+        <!-- Progress -->
+        <div class="mb-4">
+            <div class="flex items-center justify-between text-sm mb-1">
+                <span class="text-gray-500 dark:text-gray-400">Progress</span>
+                <span class="font-medium text-gray-900 dark:text-gray-100">{{ project.progress_percentage }}%</span>
+            </div>
+            <div class="progress" style="height: 6px;">
+                <div class="progress-bar progress-primary" style="width: {{ project.progress_percentage }}%"></div>
+            </div>
+        </div>
+        
+        <!-- Stats -->
+        <div class="grid grid-cols-3 gap-4 text-center mb-4 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
+            <div>
+                <p class="text-2xl font-bold text-gray-900 dark:text-gray-100">{{ project.task_count }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Tasks</p>
+            </div>
+            <div>
+                <p class="text-2xl font-bold text-green-600">{{ project.completed_count }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Done</p>
+            </div>
+            <div>
+                <p class="text-2xl font-bold text-primary-600">{{ project.member_count }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Members</p>
+            </div>
+        </div>
+        
+        <!-- Dates -->
+        <div class="space-y-2 text-sm text-gray-500 dark:text-gray-400 mb-4">
+            {% if project.start_date %}
+            <div class="flex items-center gap-2">
+                <i data-lucide="calendar" class="w-4 h-4"></i>
+                <span>Started {{ project.start_date|date:"M d, Y" }}</span>
+            </div>
+            {% endif %}
+            {% if project.end_date %}
+            <div class="flex items-center gap-2 {% if project.is_overdue %}text-red-600{% endif %}">
+                <i data-lucide="calendar" class="w-4 h-4"></i>
+                <span>Due {{ project.end_date|date:"M d, Y" }}
+                    {% if project.is_overdue %}<span class="badge badge-danger ml-1">Overdue</span>{% endif %}
+                    {% elif project.days_remaining is not None %}({{ project.days_remaining }} days left){% endif %}
+                </span>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Team Avatars -->
+        {% if project.members.all %}
+        <div class="avatar-stack mb-4">
+            {% for member in project.members.all|slice:":5" %}
+            {% if member.user.avatar %}
+            <img src="{{ member.user.avatar.url }}" alt="{{ member.user }}" class="avatar avatar-sm" title="{{ member.user.get_full_name|default:member.user.username }}">
+            {% else %}
+            <div class="avatar avatar-sm" style="background-color: {{ project.primary_color }}20; color: {{ project.primary_color }};">
+                {{ member.user.initials }}
+            </div>
+            {% endif %}
+            {% endfor %}
+            {% if project.members.count > 5 %}
+            <div class="avatar avatar-sm bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 border-2 border-white dark:border-gray-800">
+                +{{ project.members.count|add:"-5" }}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        <!-- Actions -->
+        <div class="flex items-center gap-2 pt-3 border-t border-gray-200 dark:border-gray-700">
+            <a href="{% url 'projects:detail' pk=project.id %}" class="btn btn-secondary btn-sm flex-1 justify-center">
+                <i data-lucide="eye" class="w-4 h-4"></i> View
+            </a>
+            {% if project.enable_3d_view %}
+            <a href="{% url 'dashboard:project_3d' project_id=project.id %}" class="btn btn-ghost btn-sm" title="3D View">
+                <i data-lucide="cube" class="w-4 h-4 text-purple-600"></i>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</article>

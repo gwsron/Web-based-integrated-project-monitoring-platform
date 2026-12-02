@@ -1,0 +1,23 @@
+{% load static %}
+<div class="relative" x-data="{ open: false }" @click.outside="open = false">
+    <button @click="open = !open" class="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {{ css_class }}">
+        {{ trigger_label }}
+        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+    </button>
+
+    <div x-show="open" x-transition class="absolute {% if align == 'right' %}right-0{% else %}left-0{% endif %} mt-2 w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1 z-50">
+        {% for item in items %}
+            {% if item.divider %}
+                <hr class="my-1 border-gray-200 dark:border-gray-700">
+            {% elif item.header %}
+                <p class="px-4 py-1 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">{{ item.header }}</p>
+            {% else %}
+                <a href="{{ item.url }}" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 {% if item.active %}bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300{% endif %}">
+                    {% if item.icon %}<i data-lucide="{{ item.icon }}" class="w-4 h-4"></i>{% endif %}
+                    {{ item.label }}
+                    {% if item.shortcut %}<span class="ml-auto text-xs text-gray-400">{{ item.shortcut }}</span>{% endif %}
+                </a>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>

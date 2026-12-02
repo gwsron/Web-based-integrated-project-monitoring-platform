@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if member %}Edit{% else %}Add{% endif %} Member - Project Monitor{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto px-4 py-6">
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">{% if member %}Edit{% else %}Add{% endif %} Team Member</h1>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <form method="post" class="space-y-4">
+                {% csrf_token %}
+                
+                {% if form.non_field_errors %}
+                <div class="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm">
+                    {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                </div>
+                {% endif %}
+                
+                <div>
+                    <label for="{{ form.user.id_for_label }}" class="form-label">User <span class="text-red-500">*</span></label>
+                    {{ form.user }}
+                    {% if form.user.errors %}<p class="text-red-500 text-sm mt-1">{{ form.user.errors }}</p>{% endif %}
+                </div>
+                
+                <div>
+                    <label for="{{ form.role.id_for_label }}" class="form-label">Role <span class="text-red-500">*</span></label>
+                    {{ form.role }}
+                    {% if form.role.errors %}<p class="text-red-500 text-sm mt-1">{{ form.role.errors }}</p>{% endif %}
+                </div>
+                
+                <div class="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <a href="{% url 'teams:members' pk=team.id %}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">{% if member %}Save Changes{% else %}Add Member{% endif %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

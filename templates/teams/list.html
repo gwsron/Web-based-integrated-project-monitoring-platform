@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Teams - Project Monitor{% endblock %}
+
+{% block content %}
+<div class="max-w-full mx-auto px-4 py-6">
+    <!-- Header -->
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Teams</h1>
+            <p class="text-gray-500 dark:text-gray-400">Collaborate with your team members</p>
+        </div>
+        <a href="{% url 'teams:create' %}" class="btn btn-primary">
+            <i data-lucide="plus" class="w-4 h-4"></i> Create Team
+        </a>
+    </div>
+    
+    <!-- Teams Grid -->
+    {% if teams %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="teams-grid">
+        {% for team in teams %}
+        <article class="card group hover:shadow-lg transition-shadow" data-team-id="{{ team.id }}">
+            <div class="overflow-hidden">
+                {% if team.logo %}
+                <img src="{{ team.logo.url }}" alt="{{ team.name }}" class="w-full h-32 object-cover">
+                {% else %}
+                <div class="h-32" style="background: linear-gradient(135deg, {{ team.primary_color }}, {{ team.secondary_color }});"></div>
+                {% endif %}
+            </div>
+            
+            <div class="card-body">
+                <div class="flex items-start justify-between mb-3">
+                    <div class="flex items-center gap-3">
+                        {% if team.logo %}
+                        <img src="{{ team.logo.url }}" alt="" class="w-10 h-10 rounded-lg">
+                        {% else %}
+                        <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background-color: {{ team.primary_color }}20;">
+                            <i data-lucide="users" class="w-5 h-5" style="color: {{ team.primary_color }};"></i>
+                        </div>
+                        {% endif %}
+                        <div>
+                            <h3 class="font-semibold text-gray-900 dark:text-gray-100 truncate">{{ team.name }}</h3>
+                            {% if team.is_public %}
+                            <span class="badge badge-success text-xs">Public</span>
+                            {% else %}
+                            <span class="badge badge-gray text-xs">Private</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <span class="badge badge-primary">{{ membership.role|title }}</span>
+                </div>
+                
+                {% if team.description %}
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-4 line-clamp-2">{{ team.description }}</p>
+                {% endif %}
+                
+                <!-- Stats -->
+                <div class="grid grid-cols-3 gap-4 text-center mb-4 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
+                    <div>
+                        <p class="text-xl font-bold text-gray-900 dark:text-gray-100">{{ team.member_count }}</p>
+                        <p class="text-xs text-gray-500">Members</p>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-primary-600">{{ team.project_count }}</p>
+                        <p class="text-xs text-gray-500">Projects</p>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-green-600">{{ team.projects.filter status='active' is_active=True|length }}</p>
+                        <p class="text-xs text-gray-500">Active</p>
+                    </div>
+                </div>
+                
+                <!-- Team Members Avatars -->
+                <div class="avatar-stack mb-4">
+                    {% for member in team.memberships.all|slice:":5" %}
+                    {% if member.user.avatar %}
+                    <img src="{{ member.user.avatar.url }}" alt="{{ member.user }}" class="avatar avatar-sm" title="{{ member.user.get_full_name|default:member.user.username }}">
+                    {% else %}
+                    <div class="avatar avatar-sm bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400">{{ member.user.initials }}</div>
+                    {% endif %}
+                    {% endfor %}
+                    {% if team.member_count > 5 %}
+                    <div class="avatar avatar-sm bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 border-2 border-white dark:border-gray-800">
+                        +{{ team.member_count|add:"-5" }}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Actions -->
+                <div class="flex items-center gap-2 pt-3 border-t border-gray-200 dark:border-gray-700">
+                    <a href="{% url 'teams:detail' pk=team.id %}" class="btn btn-secondary btn-sm flex-1 justify-center">
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i> Open
+                    </a>
+                    {% if membership.can_manage_team %}
+                    <a href="{% url 'teams:update' pk=team.id %}" class="btn btn-ghost btn-sm" title="Settings">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="card-body text-center py-16">
+            <i data-lucide="users" class="w-16 h-16 mx-auto text-gray-300 dark:text-gray-600 mb-4"></i>
+            <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No teams yet</h3>
+            <p class="text-gray-500 dark:text-gray-400 mb-6">Create a team to start collaborating with others</p>
+            <a href="{% url 'teams:create' %}" class="btn btn-primary">
+                <i data-lucide="plus" class="w-4 h-4"></i> Create Your First Team
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

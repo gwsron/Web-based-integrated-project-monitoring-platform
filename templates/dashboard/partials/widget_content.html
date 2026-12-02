@@ -1,0 +1,175 @@
+{% load static %}
+
+{% if widget.widget_type == 'metric' %}
+<div class="metric-widget">
+    {% if widget.metric %}
+    <div class="metric-value" style="color: {{ widget.metric.color }};" id="metric-{{ widget.id }}-value">
+        Loading...
+    </div>
+    <div class="metric-label">{{ widget.metric.name }}</div>
+    {% if widget.metric.unit %}
+    <div class="metric-unit text-sm text-gray-500 dark:text-gray-400">{{ widget.metric.unit }}</div>
+    {% endif %}
+    {% else %}
+    <div class="widget-empty">
+        <i data-lucide="bar-chart-2" class="w-12 h-12"></i>
+        <p>No metric selected</p>
+    </div>
+    {% endif %}
+</div>
+
+{% elif widget.widget_type == 'progress' %}
+<div class="progress-ring-widget">
+    <div class="progress-ring-container" id="progress-ring-{{ widget.id }}"></div>
+    <div class="text-center mt-3">
+        <h4 class="font-semibold text-gray-900 dark:text-gray-100">{{ widget.name }}</h4>
+        <p class="text-sm text-gray-500 dark:text-gray-400">{{ widget.metric.name if widget.metric else 'Progress' }}</p>
+    </div>
+</div>
+
+{% elif widget.widget_type in 'chart_line chart_bar chart_pie chart_doughnut chart_area chart_radar chart_scatter chart_heatmap' %}
+<div class="chart-container" id="chart-{{ widget.id }}"></div>
+
+{% elif widget.widget_type == '3d_chart' %}
+<div class="widget-3d">
+    <div class="canvas-container" id="3d-chart-{{ widget.id }}"></div>
+</div>
+
+{% elif widget.widget_type == '3d_network' %}
+<div class="widget-3d">
+    <div class="canvas-container" id="3d-network-{{ widget.id }}"></div>
+</div>
+
+{% elif widget.widget_type == 'table' %}
+<div class="table-widget">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Status</th>
+                <th>Priority</th>
+                <th>Assignee</th>
+                <th>Due Date</th>
+            </tr>
+        </thead>
+        <tbody id="table-{{ widget.id }}-body">
+            <tr><td colspan="5" class="text-center text-gray-500 py-8">Loading...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+{% elif widget.widget_type == 'list' %}
+<div class="task-list-widget" id="task-list-{{ widget.id }}">
+    <div class="widget-loading">
+        <div class="skeleton h-4 w-3/4 mb-2"></div>
+        <div class="skeleton h-4 w-1/2 mb-2"></div>
+        <div class="skeleton h-4 w-1/2"></div>
+    </div>
+</div>
+
+{% elif widget.widget_type == 'kanban' %}
+<div class="kanban-mini" id="kanban-{{ widget.id }}">
+    <div class="widget-loading">
+        <div class="skeleton h-6 w-1/4 mb-2"></div>
+        <div class="skeleton h-16 w-full"></div>
+    </div>
+</div>
+
+{% elif widget.widget_type == 'gantt' %}
+<div class="chart-container" id="gantt-{{ widget.id }}"></div>
+
+{% elif widget.widget_type == 'calendar' %}
+<div class="widget-empty" id="calendar-{{ widget.id }}">
+    <i data-lucide="calendar" class="w-12 h-12"></i>
+    <p>Calendar view</p>
+</div>
+
+{% elif widget.widget_type == 'activity' %}
+<div class="activity-feed" id="activity-{{ widget.id }}">
+    <div class="widget-loading">
+        <div class="skeleton h-4 w-3/4 mb-2"></div>
+        <div class="skeleton h-4 w-1/2 mb-2"></div>
+        <div class="skeleton h-4 w-1/2"></div>
+    </div>
+</div>
+
+{% elif widget.widget_type == 'custom' %}
+<div class="widget-custom" id="custom-{{ widget.id }}">
+    {{ widget.custom_html|safe }}
+</div>
+
+{% else %}
+<div class="widget-empty">
+    <i data-lucide="layout-dashboard" class="w-12 h-12"></i>
+    <p>Unknown widget type: {{ widget.widget_type }}</p>
+</div>
+{% endif %}
+
+<script>
+    // Initialize widget content
+    (function() {
+        const widgetId = '{{ widget.id }}';
+        const widgetType = '{{ widget.widget_type }}';
+        
+        // Load data via HTMX if needed
+        if (widgetType === 'metric' && '{{ widget.metric_id }}') {
+            fetch(`/dashboard/dashboards/{{ dashboard.id }}/api/?widget_id=${widgetId}`)
+                .then(r => r.json())
+                .then(data => {
+                    const el = document.getElementById(`metric-${widgetId}-value`);
+                    if (el && data.widgets && data.widgets[widgetId]) {
+                        const d = data.widgets[widgetId];
+                        el.textContent = d.formatted || d.value;
+                    }
+                });
+        }
+        
+        // Initialize charts
+        if (widgetType.startsWith('chart_')) {
+            const container = document.getElementById(`chart-${widgetId}`);
+            if (container && window.Chart) {
+                // Chart initialization would go here
+                // Using data from widget.chart_config
+            }
+        }
+        
+        // Initialize 3D charts
+        if (widgetType === '3d_chart') {
+            const container = document.getElementById(`3d-chart-${widgetId}`);
+            if (container && window.ThreeDChart) {
+                new ThreeDChart(container, {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [
+                        { label: 'Created', data: [12, 19, 15, 25, 22, 30, 28], color: '#3b82f6' },
+                        { label: 'Completed', data: [8, 15, 12, 20, 18, 25, 22], color: '#10b981' }
+                    ]
+                }, { type: widgetType === '3d_chart' ? 'bar' : 'line' });
+            }
+        }
+        
+        if (widgetType === '3d_network') {
+            const container = document.getElementById(`3d-network-${widgetId}`);
+            if (container && window.ThreeDChart) {
+                new ThreeDChart(container, {
+                    nodes: [
+                        { id: 1, label: 'Project A', value: 10, color: '#3b82f6' },
+                        { id: 2, label: 'Project B', value: 8, color: '#8b5cf6' },
+                        { id: 3, label: 'Task 1', value: 5, color: '#10b981' },
+                    ],
+                    links: [
+                        { source: 0, target: 2 },
+                        { source: 1, target: 2 },
+                    ]
+                }, { type: 'network' });
+            }
+        }
+        
+        // Initialize progress rings
+        if (widgetType === 'progress') {
+            const container = document.getElementById(`progress-ring-${widgetId}`);
+            if (container && window.ThreeDProgressRing) {
+                new ThreeDProgressRing(container, 65, { size: 120, color: '#3b82f6' });
+            }
+        }
+    })();
+</script>

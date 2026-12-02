@@ -1,0 +1,736 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ project.name }} - Project Monitor{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/project-detail.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="max-w-full mx-auto px-4 py-6">
+    <!-- Project Header -->
+    <div class="project-header mb-6 rounded-2xl overflow-hidden">
+        <div class="p-6 sm:p-8">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-xl flex items-center justify-center" style="background-color: {{ project.primary_color }}20;">
+                        <i data-lucide="folder-kanban" class="w-8 h-8" style="color: {{ project.primary_color }};"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-3 mb-1">
+                            <h1 class="text-3xl font-bold text-white">{{ project.name }}</h1>
+                            <span class="badge badge-status-{{ project.status }} text-lg px-3 py-1">{{ project.get_status_display }}</span>
+                            <span class="badge badge-gray">{{ project.visibility|title }}</span>
+                        </div>
+                        <p class="text-white/80">{{ project.key }} • {{ project.member_count }} members • {{ project.task_count }} tasks</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    {% if membership and membership.can_manage_project %}
+                    <a href="{% url 'projects:update' pk=project.id %}" class="btn btn-secondary text-white bg-white/10 border-white/20 hover:bg-white/20">
+                        <i data-lucide="edit" class="w-4 h-4"></i> Edit
+                    </a>
+                    {% endif %}
+                    {% if project.enable_3d_view %}
+                    <a href="{% url 'dashboard:project_3d' project_id=project.id %}" class="btn btn-primary bg-purple-600 hover:bg-purple-700">
+                        <i data-lucide="cube" class="w-4 h-4"></i> 3D View
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            
+            {% if project.description %}
+            <p class="text-white/90 text-lg mb-4">{{ project.description }}</p>
+            {% endif %}
+            
+            <!-- Progress Bar -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between text-white/80 mb-2">
+                    <span>Overall Progress</span>
+                    <span class="font-bold text-xl">{{ project.progress_percentage }}%</span>
+                </div>
+                <div class="progress" style="height: 12px; background: rgba(255,255,255,0.2);">
+                    <div class="progress-bar" style="width: {{ project.progress_percentage }}%; background: white;"></div>
+                </div>
+            </div>
+            
+            <!-- Key Dates -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-white/80">
+                {% if project.start_date %}
+                <div>
+                    <p class="text-sm opacity-70">Start Date</p>
+                    <p class="font-medium">{{ project.start_date|date:"M d, Y" }}</p>
+                </div>
+                {% endif %}
+                {% if project.end_date %}
+                <div>
+                    <p class="text-sm opacity-70">Due Date</p>
+                    <p class="font-medium {% if project.is_overdue %}text-red-300{% endif %}">
+                        {{ project.end_date|date:"M d, Y" }}
+                        {% if project.is_overdue %}<span class="ml-1 text-xs bg-red-500/20 text-red-200 px-1.5 py-0.5 rounded">Overdue</span>{% endif %}
+                    </p>
+                </div>
+                {% endif %}
+                <div>
+                    <p class="text-sm opacity-70">Tasks</p>
+                    <p class="font-medium">{{ project.task_count }} ({{ project.completed_count }} done)</p>
+                </div>
+                <div>
+                    <p class="text-sm opacity-70">Owner</p>
+                    <p class="font-medium">{{ project.owner.get_full_name|default:project.owner.username }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Navigation Tabs -->
+    <div class="tabs mb-6" role="tablist">
+        <button role="tab" class="tab active" data-tab="overview" aria-selected="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 inline mr-1"></i> Overview
+        </button>
+        <button role="tab" class="tab" data-tab="tasks" aria-selected="false">
+            <i data-lucide="check-square" class="w-4 h-4 inline mr-1"></i> Tasks
+        </button>
+        <button role="tab" class="tab" data-tab="board" aria-selected="false">
+            <i data-lucide="kanban" class="w-4 h-4 inline mr-1"></i> Board
+        </button>
+        <button role="tab" class="tab" data-tab="milestones" aria-selected="false">
+            <i data-lucide="flag" class="w-4 h-4 inline mr-1"></i> Milestones
+        </button>
+        <button role="tab" class="tab" data-tab="team" aria-selected="false">
+            <i data-lucide="users" class="w-4 h-4 inline mr-1"></i> Team
+        </button>
+        <button role="tab" class="tab" data-tab="files" aria-selected="false">
+            <i data-lucide="file" class="w-4 h-4 inline mr-1"></i> Files
+        </button>
+        <button role="tab" class="tab" data-tab="activity" aria-selected="false">
+            <i data-lucide="activity" class="w-4 h-4 inline mr-1"></i> Activity
+        </button>
+    </div>
+    
+    <!-- Tab Panels -->
+    <div id="tab-overview" class="tab-panel" role="tabpanel">
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Total Tasks</p>
+                            <p class="text-3xl font-bold">{{ task_stats.total }}</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
+                            <i data-lucide="list-todo" class="w-6 h-6 text-gray-600 dark:text-gray-400"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">In Progress</p>
+                            <p class="text-3xl font-bold text-yellow-600">{{ task_stats.in_progress }}</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center">
+                            <i data-lucide="loader-2" class="w-6 h-6 text-yellow-600"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Completed</p>
+                            <p class="text-3xl font-bold text-green-600">{{ task_stats.done }}</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                            <i data-lucide="check-circle-2" class="w-6 h-6 text-green-600"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card border-l-4 {% if task_stats.overdue > 0 %}border-red-500{% else %}border-green-500{% endif %}">
+                <div class="card-body">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Overdue</p>
+                            <p class="text-3xl font-bold {% if task_stats.overdue > 0 %}text-red-600{% else %}text-green-600{% endif %}">{{ task_stats.overdue }}</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl {% if task_stats.overdue > 0 %}bg-red-100 dark:bg-red-900/30{% else %}bg-green-100 dark:bg-green-900/30{% endif %} flex items-center justify-center">
+                            <i data-lucide="{% if task_stats.overdue > 0 %}alert-triangle{% else %}check-circle{% endif %}" class="w-6 h-6 {% if task_stats.overdue > 0 %}text-red-600{% else %}text-green-600{% endif %}"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Task Status Breakdown -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="font-semibold">Task Status Distribution</h3>
+                </div>
+                <div class="card-body">
+                    <div class="space-y-4">
+                        {% for status, count in task_stats.items %}
+                        {% if status not in 'total,overdue' %}
+                        <div class="flex items-center gap-4">
+                            <span class="badge badge-status-{{ status }} w-24">{{ status|title }}</span>
+                            <div class="flex-1 h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                                <div class="progress-bar progress-primary h-full" style="width: {% if task_stats.total > 0 %}{{ count|floatformat:0 }}/{{ task_stats.total|floatformat:0 }}|mul:100 {% else %}0{% endif %}%"></div>
+                            </div>
+                            <span class="font-medium w-12 text-right">{{ count }}</span>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="font-semibold">Priority Distribution</h3>
+                </div>
+                <div class="card-body">
+                    <div class="space-y-4">
+                        {% for priority, count in priority_stats %}
+                        <div class="flex items-center gap-4">
+                            <span class="badge badge-priority-{{ priority }} w-24">{{ priority|title }}</span>
+                            <div class="flex-1 h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                                <div class="progress-bar h-full" style="width: {% if task_stats.total > 0 %}{{ count|floatformat:0 }}/{{ task_stats.total|floatformat:0 }}|mul:100 {% else %}0{% endif %}%; background: {{ priority_colors.priority }}"></div>
+                            </div>
+                            <span class="font-medium w-12 text-right">{{ count }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Milestones & Recent Activity -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Milestones -->
+            <div class="card">
+                <div class="card-header flex items-center justify-between">
+                    <h3 class="font-semibold">Milestones</h3>
+                    {% if membership and membership.can_manage_project %}
+                    <a href="{% url 'projects:milestone_create' project_pk=project.id %}" class="btn btn-primary btn-sm">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Add
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="card-body p-0">
+                    {% if milestones %}
+                    <div class="divide-y divide-gray-200 dark:divide-gray-700">
+                        {% for milestone in milestones %}
+                        <a href="{% url 'projects:milestone_detail' project_pk=project.id pk=milestone.id %}" class="block p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded-full flex items-center justify-center" style="background-color: {{ milestone.color }}20;">
+                                        <i data-lucide="flag" class="w-4 h-4" style="color: {{ milestone.color }};"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium text-gray-900 dark:text-gray-100">{{ milestone.name }}</p>
+                                        <p class="text-sm text-gray-500 dark:text-gray-400">Due {{ milestone.due_date|date:"M d, Y" }} • {{ milestone.progress_percentage }}%</p>
+                                    </div>
+                                </div>
+                                {% if milestone.is_completed %}
+                                <span class="badge badge-success">Completed</span>
+                                {% elif milestone.is_overdue %}
+                                <span class="badge badge-danger">Overdue</span>
+                                {% else %}
+                                <span class="badge badge-warning">Pending</span>
+                                {% endif %}
+                            </div>
+                            <div class="progress mt-2" style="height: 4px;">
+                                <div class="progress-bar progress-primary" style="width: {{ milestone.progress_percentage }}%"></div>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="empty-state p-8">
+                        <i data-lucide="flag" class="empty-state-icon"></i>
+                        <p class="empty-state-title">No milestones</p>
+                        <p class="empty-state-description">Create milestones to track major project phases</p>
+                        {% if membership and membership.can_manage_project %}
+                        <a href="{% url 'projects:milestone_create' project_pk=project.id %}" class="btn btn-primary mt-2">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Create Milestone
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Recent Activity -->
+            <div class="card">
+                <div class="card-header flex items-center justify-between">
+                    <h3 class="font-semibold">Recent Activity</h3>
+                    <a href="#" class="text-sm text-primary-600 hover:underline">View all</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_activity %}
+                    <div class="divide-y divide-gray-200 dark:divide-gray-700">
+                        {% for activity in recent_activity %}
+                        <div class="activity-item px-4 py-3">
+                            <div class="activity-icon bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400">
+                                <i data-lucide="{% if activity.activity_type == 'created' %}plus{% elif activity.activity_type == 'updated' %}edit{% elif activity.activity_type == 'commented' %}message-square{% elif activity.activity_type == 'assigned' %}user-plus{% elif activity.activity_type == 'status_changed' %}refresh-cw{% else %}activity{% endif %}" class="w-4 h-4"></i>
+                            </div>
+                            <div class="activity-content min-w-0">
+                                <p class="text-sm text-gray-900 dark:text-gray-100">
+                                    <span class="font-medium">{{ activity.user.get_full_name|default:activity.user.username }}</span>
+                                    {{ activity.get_activity_type_display }}
+                                    {% if activity.related_task %}<a href="{% url 'tasks:detail' project_pk=activity.related_task.project.id pk=activity.related_task.id %}" class="text-primary-600 hover:underline ml-1">{{ activity.related_task.task_key }}</a>{% endif %}
+                                </p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ activity.description }}</p>
+                            </div>
+                            <span class="activity-time">{{ activity.created_at|timesince }} ago</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="empty-state p-8">
+                        <i data-lucide="activity" class="empty-state-icon"></i>
+                        <p class="empty-state-title">No recent activity</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tasks Tab -->
+    <div id="tab-tasks" class="tab-panel hidden" role="tabpanel">
+        <div class="card">
+            <div class="card-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <h3 class="font-semibold">All Tasks</h3>
+                <div class="flex items-center gap-2">
+                    <select id="task-filter-status" class="form-select form-select-sm w-auto" hx-get="{% url 'projects:tasks_api' project.id %}" hx-target="#tasks-table-body" hx-trigger="change">
+                        <option value="">All Statuses</option>
+                        {% for value, label in task_status_choices %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if membership and membership.can_create_tasks %}
+                    <a href="{% url 'tasks:create' project_pk=project.id %}" class="btn btn-primary btn-sm">
+                        <i data-lucide="plus" class="w-4 h-4"></i> New Task
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Task</th>
+                                <th>Status</th>
+                                <th>Priority</th>
+                                <th>Assignee</th>
+                                <th>Due Date</th>
+                                <th>Progress</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tasks-table-body">
+                            {% for task in project.tasks.all|slice:":20" %}
+                            <tr data-task-id="{{ task.id }}" hx-get="{% url 'tasks:detail_partial' project_pk=project.id pk=task.id %}" hx-target="#task-detail-modal" hx-trigger="click">
+                                <td>
+                                    <a href="{% url 'tasks:detail' project_pk=project.id pk=task.id %}" class="font-medium text-gray-900 dark:text-gray-100 hover:text-primary-600">
+                                        {{ task.task_key }}: {{ task.title }}
+                                    </a>
+                                </td>
+                                <td><span class="badge badge-status-{{ task.status }}">{{ task.get_status_display }}</span></td>
+                                <td><span class="badge badge-priority-{{ task.priority }}">{{ task.get_priority_display }}</span></td>
+                                <td>
+                                    {% if task.assignee %}
+                                    <div class="flex items-center gap-2">
+                                        {% if task.assignee.avatar %}
+                                        <img src="{{ task.assignee.avatar.url }}" alt="" class="avatar avatar-xs">
+                                        {% else %}
+                                        <div class="avatar avatar-xs bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300">{{ task.assignee.initials }}</div>
+                                        {% endif %}
+                                        <span>{{ task.assignee.get_full_name|default:task.assignee.username }}</span>
+                                    </div>
+                                    {% else %}<span class="text-gray-400">Unassigned</span>{% endif %}
+                                </td>
+                                <td class="{% if task.is_overdue %}text-red-600 font-medium{% endif %}">
+                                    {% if task.due_date %}{{ task.due_date|date:"M d" }}{% else %}-{% endif %}
+                                </td>
+                                <td>
+                                    <div class="progress" style="width: 80px; height: 6px;">
+                                        <div class="progress-bar progress-primary" style="width: {{ task.progress }}%"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center py-8 text-gray-500">No tasks found</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Board Tab -->
+    <div id="tab-board" class="tab-panel hidden" role="tabpanel">
+        {% if default_board %}
+        <div class="kanban-board" id="kanban-board">
+            {% for column_data in board_data %}
+            <div class="kanban-column" data-column-id="{{ column_data.column.id }}">
+                <div class="kanban-column-header" style="border-color: {{ column_data.column.color }};">
+                    <div class="flex items-center gap-2">
+                        <div class="w-3 h-3 rounded-full" style="background-color: {{ column_data.column.color }};"></div>
+                        <h4 class="font-medium">{{ column_data.column.name }}</h4>
+                        <span class="badge badge-gray">{{ column_data.task_count }}</span>
+                    </div>
+                    {% if column_data.wip_exceeded %}
+                    <span class="text-xs text-red-600">WIP Exceeded!</span>
+                    {% endif %}
+                </div>
+                <div class="kanban-column-content" id="column-{{ column_data.column.id }}" data-status="{{ column_data.column.status }}">
+                    {% for task in column_data.tasks %}
+                    <div class="kanban-task" data-task-id="{{ task.id }}" draggable="true">
+                                        <div class="flex items-start justify-between mb-2">
+                                            <span class="badge badge-priority-{{ task.priority }} text-xs">{{ task.get_priority_display }}</span>
+                                            <span class="text-xs text-gray-500">{{ task.task_key }}</span>
+                                        </div>
+                                        <h4 class="font-medium text-gray-900 dark:text-gray-100 mb-1">{{ task.title }}</h4>
+                                        <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                                            {% if task.assignee %}
+                                            {% if task.assignee.avatar %}
+                                            <img src="{{ task.assignee.avatar.url }}" alt="" class="avatar avatar-xs">
+                                            {% else %}
+                                            <div class="avatar avatar-xs">{{ task.assignee.initials }}</div>
+                                            {% endif %}
+                                            {% endif %}
+                                            {% if task.due_date %}
+                                            <span class="{% if task.is_overdue %}text-red-600{% endif %}">
+                                                <i data-lucide="calendar" class="w-3 h-3 inline"></i>
+                                                {{ task.due_date|date:"M d" }}
+                                            </span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="card">
+            <div class="card-body text-center py-12">
+                <i data-lucide="kanban" class="w-16 h-16 mx-auto text-gray-300 dark:text-gray-600 mb-4"></i>
+                <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No Kanban board</h3>
+                <p class="text-gray-500 dark:text-gray-400 mb-4">Create a board to visualize your workflow</p>
+                {% if membership and membership.can_manage_project %}
+                <a href="{% url 'tasks:board_create' project_pk=project.id %}" class="btn btn-primary">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Create Board
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Milestones Tab -->
+    <div id="tab-milestones" class="tab-panel hidden" role="tabpanel">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold">Milestones</h3>
+            {% if membership and membership.can_manage_project %}
+            <a href="{% url 'projects:milestone_create' project_pk=project.id %}" class="btn btn-primary">
+                <i data-lucide="plus" class="w-4 h-4"></i> New Milestone
+            </a>
+            {% endif %}
+        </div>
+        <div class="card">
+            <div class="card-body p-0">
+                {% if milestones %}
+                <div class="divide-y divide-gray-200 dark:divide-gray-700">
+                    {% for milestone in milestones %}
+                    <a href="{% url 'projects:milestone_detail' project_pk=project.id pk=milestone.id %}" class="block p-6 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background-color: {{ milestone.color }}20;">
+                                    <i data-lucide="flag" class="w-6 h-6" style="color: {{ milestone.color }};"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-gray-900 dark:text-gray-100">{{ milestone.name }}</h4>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ milestone.description|truncatewords:20 }}</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm text-gray-500 dark:text-gray-400">Due {{ milestone.due_date|date:"M d, Y" }}</p>
+                                <div class="flex items-center justify-end gap-2 mt-2">
+                                    <span class="badge {% if milestone.is_completed %}badge-success{% elif milestone.is_overdue %}badge-danger{% else %}badge-warning{% endif %}">
+                                        {% if milestone.is_completed %}Completed{% elif milestone.is_overdue %}Overdue{% else %}Pending{% endif %}
+                                    </span>
+                                    <div class="w-32">
+                                        <div class="progress" style="height: 6px;">
+                                            <div class="progress-bar progress-primary" style="width: {{ milestone.progress_percentage }}%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state p-12">
+                    <i data-lucide="flag" class="empty-state-icon"></i>
+                    <p class="empty-state-title">No milestones</p>
+                    <p class="empty-state-description">Create milestones to track major project phases and deadlines</p>
+                    {% if membership and membership.can_manage_project %}
+                    <a href="{% url 'projects:milestone_create' project_pk=project.id %}" class="btn btn-primary mt-2">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Create Milestone
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Team Tab -->
+    <div id="tab-team" class="tab-panel hidden" role="tabpanel">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold">Team Members</h3>
+            {% if membership and membership.can_manage_members %}
+            <button class="btn btn-primary" hx-get="{% url 'projects:member_add' project_pk=project.id %}" hx-target="#member-modal" hx-swap="innerHTML">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Add Member
+            </button>
+            {% endif %}
+        </div>
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="divide-y divide-gray-200 dark:divide-gray-700">
+                    {% for member in members %}
+                    <div class="p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            {% if member.user.avatar %}
+                            <img src="{{ member.user.avatar.url }}" alt="" class="avatar avatar-md">
+                            {% else %}
+                            <div class="avatar avatar-md bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300">{{ member.user.initials }}</div>
+                            {% endif %}
+                            <div>
+                                <p class="font-medium text-gray-900 dark:text-gray-100">{{ member.user.get_full_name|default:member.user.username }}</p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">{{ member.user.email }}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="badge badge-primary">{{ member.get_role_display }}</span>
+                            {% if membership and membership.can_manage_members and member.user != project.owner %}
+                            <button class="btn btn-ghost btn-sm btn-icon" hx-get="{% url 'projects:member_update' project_pk=project.id pk=member.id %}" hx-target="#member-modal" hx-swap="innerHTML">
+                                <i data-lucide="edit" class="w-4 h-4"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Files Tab -->
+    <div id="tab-files" class="tab-panel hidden" role="tabpanel">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold">Project Files</h3>
+            <a href="#" class="btn btn-primary btn-sm" hx-get="{% url 'projects:file_upload' project_pk=project.id %}" hx-target="#file-modal" hx-swap="innerHTML">
+                <i data-lucide="upload" class="w-4 h-4"></i> Upload
+            </a>
+        </div>
+        <div class="card">
+            <div class="card-body p-0">
+                {% if files %}
+                <div class="divide-y divide-gray-200 dark:divide-gray-700">
+                    {% for file in files %}
+                    <div class="p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
+                                <i data-lucide="file" class="w-5 h-5 text-gray-600"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-900 dark:text-gray-100">{{ file.name }}</p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">{{ file.file_size_human }} • {{ file.uploaded_by.get_full_name|default:file.uploaded_by.username }} • {{ file.created_at|date:"M d, Y" }}</p>
+                            </div>
+                        </div>
+                        <a href="{{ file.file.url }}" class="btn btn-secondary btn-sm" target="_blank">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state p-12">
+                    <i data-lucide="file" class="empty-state-icon"></i>
+                    <p class="empty-state-title">No files uploaded</p>
+                    <p class="empty-state-description">Upload project documents, images, and other files</p>
+                    <a href="#" class="btn btn-primary mt-2" hx-get="{% url 'projects:file_upload' project_pk=project.id %}" hx-target="#file-modal" hx-swap="innerHTML">
+                        <i data-lucide="upload" class="w-4 h-4"></i> Upload File
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Activity Tab -->
+    <div id="tab-activity" class="tab-panel hidden" role="tabpanel">
+        <div class="card">
+            <div class="card-body p-0">
+                {% if recent_activity %}
+                <div class="divide-y divide-gray-200 dark:divide-gray-700">
+                    {% for activity in recent_activity %}
+                    <div class="activity-item p-4">
+                        <div class="activity-icon bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400">
+                            <i data-lucide="{% if activity.activity_type == 'created' %}plus{% elif activity.activity_type == 'updated' %}edit{% elif activity.activity_type == 'commented' %}message-square{% elif activity.activity_type == 'assigned' %}user-plus{% elif activity.activity_type == 'status_changed' %}refresh-cw{% elif activity.activity_type == 'file_uploaded' %}upload{% elif activity.activity_type == 'milestone_created' %}flag{% elif activity.activity_type == 'milestone_completed' %}check-circle-2{% else %}activity{% endif %}" class="w-4 h-4"></i>
+                        </div>
+                        <div class="activity-content min-w-0">
+                            <p class="text-sm text-gray-900 dark:text-gray-100">
+                                <span class="font-medium">{{ activity.user.get_full_name|default:activity.user.username }}</span>
+                                {{ activity.get_activity_type_display }}
+                                {% if activity.related_task %}<a href="{% url 'tasks:detail' project_pk=activity.related_task.project.id pk=activity.related_task.id %}" class="text-primary-600 hover:underline ml-1">{{ activity.related_task.task_key }}</a>{% endif %}
+                                {% if activity.related_milestone %}<a href="{% url 'projects:milestone_detail' project_pk=project.id pk=activity.related_milestone.id %}" class="text-primary-600 hover:underline ml-1">{{ activity.related_milestone.name }}</a>{% endif %}
+                            </p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ activity.description }}</p>
+                        </div>
+                        <span class="activity-time">{{ activity.created_at|timesince }} ago</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state p-12">
+                    <i data-lucide="activity" class="empty-state-icon"></i>
+                    <p class="empty-state-title">No activity yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modals -->
+    <div id="task-detail-modal" class="modal-overlay" x-data="{ open: false }" @keydown.escape.window="open = false"></div>
+    <div id="member-modal" class="modal-overlay" x-data="{ open: false }" @keydown.escape.window="open = false"></div>
+    <div id="file-modal" class="modal-overlay" x-data="{ open: false }" @keydown.escape.window="open = false"></div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Tab switching
+    document.addEventListener('DOMContentLoaded', () => {
+        const tabs = document.querySelectorAll('[role="tab"]');
+        const panels = document.querySelectorAll('[role="tabpanel"]');
+        
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabId = tab.dataset.tab;
+                
+                tabs.forEach(t => {
+                    t.classList.remove('active');
+                    t.setAttribute('aria-selected', 'false');
+                });
+                tab.classList.add('active');
+                tab.setAttribute('aria-selected', 'true');
+                
+                panels.forEach(p => {
+                    p.classList.add('hidden');
+                });
+                document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+                
+                // Update URL hash
+                history.replaceState(null, '', `#${tabId}`);
+            });
+        });
+        
+        // Handle hash on load
+        const hash = window.location.hash.slice(1);
+        if (hash) {
+            const tab = document.querySelector(`[data-tab="${hash}"]`);
+            if (tab) tab.click();
+        }
+        
+        // Kanban drag and drop
+        initKanbanDragDrop();
+    });
+    
+    function initKanbanDragDrop() {
+        const columns = document.querySelectorAll('.kanban-column-content');
+        
+        columns.forEach(column => {
+            column.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                column.classList.add('bg-primary-50 dark:bg-primary-900/20');
+            });
+            
+            column.addEventListener('dragleave', () => {
+                column.classList.remove('bg-primary-50 dark:bg-primary-900/20');
+            });
+            
+            column.addEventListener('drop', async (e) => {
+                e.preventDefault();
+                column.classList.remove('bg-primary-50 dark:bg-primary-900/20');
+                
+                const taskId = e.dataTransfer.getData('text/plain');
+                const taskEl = document.querySelector(`[data-task-id="${taskId}"]`);
+                const newStatus = column.dataset.status;
+                
+                if (taskEl && taskEl.parentElement !== column) {
+                    column.appendChild(taskEl);
+                    
+                    // Send update to server
+                    await fetch(`/tasks/{{ project.id }}/${taskId}/move/`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCookie('csrftoken'),
+                        },
+                        body: JSON.stringify({
+                            column_id: column.closest('.kanban-column').dataset.columnId,
+                            position: Array.from(column.children).indexOf(taskEl)
+                        })
+                    });
+                }
+            });
+        });
+        
+        // Make tasks draggable
+        document.querySelectorAll('.kanban-task').forEach(task => {
+            task.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', task.dataset.taskId);
+                task.classList.add('dragging');
+            });
+            
+            task.addEventListener('dragend', () => {
+                task.classList.remove('dragging');
+            });
+        });
+    }
+    
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

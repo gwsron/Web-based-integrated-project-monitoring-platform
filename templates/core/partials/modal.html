@@ -1,0 +1,55 @@
+{% load static core_tags %}
+<!-- Modal Container -->
+<div id="modal-container" class="fixed inset-0 z-50 overflow-y-auto" aria-hidden="true">
+    <div class="flex min-h-full items-center justify-center p-4">
+        <!-- Overlay -->
+        <div class="fixed inset-0 bg-black/50 transition-opacity" aria-hidden="true"></div>
+
+        <!-- Modal -->
+        <div class="relative w-full max-w-lg bg-white dark:bg-gray-800 rounded-xl shadow-xl transform transition-all" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <!-- Header -->
+            <div class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
+                <h3 id="modal-title" class="text-lg font-semibold text-gray-900 dark:text-white"></h3>
+                <button type="button" class="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700" onclick="closeModal()">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div id="modal-body" class="p-4"></div>
+
+            <!-- Footer -->
+            <div id="modal-footer" class="flex items-center justify-end gap-2 p-4 border-t border-gray-200 dark:border-gray-700"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Modal functions
+    function openModal(title, body, footer = '') {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = body;
+        document.getElementById('modal-footer').innerHTML = footer;
+        document.getElementById('modal-container').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+        document.getElementById('modal-container').classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+
+    // Close on Escape
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeModal();
+        }
+    });
+
+    // Close on overlay click
+    document.getElementById('modal-container').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) {
+            closeModal();
+        }
+    });
+</script>

@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Notification Preferences - Project Monitor{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 py-6">
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Notification Preferences</h1>
+        <p class="text-gray-500 dark:text-gray-400">Configure how you receive notifications</p>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <form method="post" class="space-y-6">
+                {% csrf_token %}
+                
+                <!-- Email Notifications -->
+                <div class="border-b border-gray-200 dark:border-gray-700 pb-6">
+                    <h3 class="font-semibold mb-4 flex items-center gap-2">
+                        <i data-lucide="mail" class="w-5 h-5 text-primary-600"></i>
+                        Email Notifications
+                    </h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Receive notifications via email</p>
+                    
+                    <div class="space-y-3">
+                        {% for field in form.email_task_assigned,form.email_task_updated,form.email_task_comment,form.email_project_invite,form.email_team_invite,form.email_mentions,form.email_weekly_digest %}
+                        <label class="flex items-center justify-between cursor-pointer">
+                            <span class="text-sm text-gray-700 dark:text-gray-300">{{ field.label }}</span>
+                            {{ field }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <!-- Push/In-App Notifications -->
+                <div class="border-b border-gray-200 dark:border-gray-700 py-6">
+                    <h3 class="font-semibold mb-4 flex items-center gap-2">
+                        <i data-lucide="bell" class="w-5 h-5 text-yellow-600"></i>
+                        In-App Notifications
+                    </h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Receive notifications within the app</p>
+                    
+                    <div class="space-y-3">
+                        {% for field in form.push_task_assigned,form.push_task_updated,form.push_task_comment,form.push_project_invite,form.push_team_invite,form.push_mentions %}
+                        <label class="flex items-center justify-between cursor-pointer">
+                            <span class="text-sm text-gray-700 dark:text-gray-300">{{ field.label }}</span>
+                            {{ field }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="flex justify-end gap-3 pt-4">
+                    <a href="{% url 'teams:profile' %}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Save Preferences</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

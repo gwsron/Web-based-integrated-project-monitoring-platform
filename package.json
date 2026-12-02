@@ -1,0 +1,22 @@
+{
+  "name": "project-monitor",
+  "version": "1.0.0",
+  "description": "Project Monitoring Platform - Frontend Assets",
+  "private": true,
+  "scripts": {
+    "dev": "tailwindcss -i ./static/css/input.css -o ./static/css/app.css --watch",
+    "build": "tailwindcss -i ./static/css/input.css -o ./static/css/app.css --minify",
+    "build:prod": "NODE_ENV=production tailwindcss -i ./static/css/input.css -o ./static/css/app.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.0",
+    "autoprefixer": "^10.4.16",
+    "postcss": "^8.4.32"
+  },
+  "dependencies": {
+    "alpinejs": "^3.13.0",
+    "chart.js": "^4.4.0",
+    "htmx.org": "^1.9.10",
+    "lucide": "^0.294.0"
+  }
+}

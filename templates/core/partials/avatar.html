@@ -1,0 +1,13 @@
+{% load static %}
+<div class="relative {% if show_name %}flex items-center gap-2{% endif %}">
+    {% if user.avatar %}
+        <img src="{{ user.avatar.url }}" alt="{{ user.get_full_name|default:user.username }}" class="{{ size_class }} rounded-full bg-gray-100 dark:bg-gray-700">
+    {% else %}
+        <div class="{{ size_class }} rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center text-primary-700 dark:text-primary-300 font-medium">
+            {{ initials }}
+        </div>
+    {% endif %}
+    {% if show_name %}
+        <span class="text-sm font-medium text-gray-900 dark:text-white truncate max-w-xs">{{ user.get_full_name|default:user.username }}</span>
+    {% endif %}
+</div>

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}Remove Member - Project Monitor{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto px-4 py-6">
+    <div class="card">
+        <div class="card-body text-center py-8">
+            <div class="w-16 h-16 mx-auto mb-4 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center">
+                <i data-lucide="user-x" class="w-8 h-8 text-red-600"></i>
+            </div>
+            <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">Remove Team Member</h2>
+            <p class="text-gray-500 dark:text-gray-400 mb-6">
+                Are you sure you want to remove <strong>{{ member.user.get_full_name|default:member.user.username }}</strong> from <strong>{{ member.team.name }}</strong>?
+            </p>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
+                This action cannot be undone. The user will lose access to all team projects.
+            </p>
+            
+            <form method="post" class="flex justify-center gap-3">
+                {% csrf_token %}
+                <a href="{% url 'teams:members' pk=member.team.id %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-danger">Remove Member</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

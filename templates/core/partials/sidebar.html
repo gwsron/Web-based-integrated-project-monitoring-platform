@@ -1,0 +1,89 @@
+{% load static core_tags %}
+<aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 transform transition-transform duration-300 lg:translate-x-0 -translate-x-full" :class="{ 'translate-x-0': sidebarOpen, '-translate-x-full': !sidebarOpen }" x-show="sidebarOpen" @click.outside="sidebarOpen = false">
+    <div class="flex flex-col h-full">
+        <!-- Logo -->
+        <div class="flex items-center justify-between h-16 px-4 border-b border-gray-200 dark:border-gray-700">
+            <a href="{% url 'dashboard:home' %}" class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5 text-white"></i>
+                </div>
+                <span class="font-bold text-xl text-gray-900 dark:text-white">Project Monitor</span>
+            </a>
+            <button class="lg:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700" @click="sidebarOpen = false" aria-label="Close sidebar">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Organization Selector -->
+        {% if user_organizations %}
+        <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">{% trans 'Organization' %}</label>
+            <div class="relative">
+                <select id="org-selector" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent appearance-none" hx-post="{% url 'accounts:switch-organization' %}" hx-trigger="change" hx-target="#org-selector" hx-indicator="#org-loading">
+                    {% for org in user_organizations %}
+                        <option value="{{ org.id }}" {% if current_organization and current_organization.id == org.id %}selected{% endif %}>
+                            {{ org.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                    <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400"></i>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Navigation -->
+        <nav class="flex-1 p-4 space-y-1 overflow-y-auto" aria-label="Main navigation">
+            {% for item in navigation %}
+                {% if item.children %}
+                    <details class="group">
+                        <summary class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer list-none">
+                            {% if item.icon %}<i data-lucide="{{ item.icon }}" class="w-5 h-5"></i>{% endif %}
+                            {{ item.label }}
+                            <i data-lucide="chevron-right" class="w-4 h-4 ml-auto transition-transform group-open:rotate-90"></i>
+                        </summary>
+                        <ul class="mt-1 ml-6 space-y-1">
+                            {% for child in item.children %}
+                                <li>
+                                    <a href="{{ child.url }}" class="flex items-center gap-2 px-3 py-2 text-sm text-gray-600 dark:text-gray-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if child.active %}bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300{% endif %}">
+                                        {{ child.label }}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </details>
+                {% else %}
+                    <a href="{{ item.url }}" class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if item.active %}bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300{% endif %}" {% if item.external %}target="_blank" rel="noopener noreferrer"{% endif %}>
+                        {% if item.icon %}<i data-lucide="{{ item.icon }}" class="w-5 h-5"></i>{% endif %}
+                        {{ item.label }}
+                    </a>
+                {% endif %}
+            {% endfor %}
+        </nav>
+
+        <!-- User Menu -->
+        <div class="p-4 border-t border-gray-200 dark:border-gray-700">
+            <div class="flex items-center gap-3">
+                {% avatar request.user size="sm" %}
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ request.user.get_full_name|default:request.user.username }}</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ request.user.email }}</p>
+                </div>
+            </div>
+            <div class="mt-3 space-y-1">
+                <a href="{% url 'account_settings' %}" class="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    {% trans 'Settings' %}
+                </a>
+                <a href="{% url 'account_logout' %}" class="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    {% trans 'Logout' %}
+                </a>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<!-- Sidebar overlay for mobile -->
+<div class="fixed inset-0 z-30 bg-black/50 lg:hidden hidden" :class="{ 'block': sidebarOpen }" @click="sidebarOpen = false" aria-hidden="true"></div>

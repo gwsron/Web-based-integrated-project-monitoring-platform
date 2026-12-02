@@ -1,0 +1,41 @@
+{% load static %}
+
+<div class="flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 rounded-lg" data-attachment-id="{{ attachment.id }}">
+    <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
+            {% if attachment.mime_type|startswith:'image/' %}
+            <i data-lucide="image" class="w-5 h-5 text-gray-600"></i>
+            {% elif attachment.mime_type|startswith:'application/pdf' %}
+            <i data-lucide="file-text" class="w-5 h-5 text-red-600"></i>
+            {% elif attachment.mime_type|startswith:'application/vnd.openxmlformats-officedocument' or attachment.mime_type|startswith:'application/msword' %}
+            <i data-lucide="file-type" class="w-5 h-5 text-blue-600"></i>
+            {% elif attachment.mime_type|startswith:'application/vnd.ms-excel' or attachment.mime_type|startswith:'application/vnd.openxmlformats-officedocument.spreadsheetml' %}
+            <i data-lucide="table" class="w-5 h-5 text-green-600"></i>
+            {% else %}
+            <i data-lucide="file" class="w-5 h-5 text-gray-600"></i>
+            {% endif %}
+        </div>
+        <div>
+            <a href="{{ attachment.file.url }}" target="_blank" class="font-medium text-gray-900 dark:text-gray-100 hover:text-primary-600">
+                {{ attachment.name }}
+            </a>
+            {% if attachment.description %}
+            <p class="text-sm text-gray-500 dark:text-gray-400">{{ attachment.description }}</p>
+            {% endif %}
+            <p class="text-xs text-gray-400 dark:text-gray-500">
+                {{ attachment.file_size_human }} • {{ attachment.uploaded_by.get_full_name|default:attachment.uploaded_by.username }} • {{ attachment.created_at|date:"M d, Y" }}
+            </p>
+        </div>
+    </div>
+    
+    <div class="flex items-center gap-2">
+        <a href="{{ attachment.file.url }}" target="_blank" class="btn btn-ghost btn-sm btn-icon" title="Download">
+            <i data-lucide="download" class="w-4 h-4"></i>
+        </a>
+        {% if attachment.uploaded_by == request.user or request.user.is_superuser %}
+        <button class="btn btn-ghost btn-sm btn-icon text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" hx-delete="{% url 'tasks:attachment_delete' project_pk=attachment.task.project.id pk=attachment.task.id attachment_pk=attachment.id %}" hx-target="closest [data-attachment-id]" hx-swap="outerHTML" hx-confirm="Delete this attachment?">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+        {% endif %}
+    </div>
+</div>

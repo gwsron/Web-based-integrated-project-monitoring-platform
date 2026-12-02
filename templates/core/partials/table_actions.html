@@ -1,0 +1,21 @@
+{% load static %}
+<div class="relative" x-data="{ open: false }" @click.outside="open = false">
+    <button @click="open = !open" class="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300" aria-label="More actions">
+        <i data-lucide="more-vertical" class="w-5 h-5"></i>
+    </button>
+
+    <div x-show="open" x-transition class="absolute right-0 mt-1 w-40 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1 z-50">
+        {% for action in actions %}
+            {% if action.divider %}
+                <hr class="my-1 border-gray-200 dark:border-gray-700">
+            {% elif action.header %}
+                <p class="px-4 py-1 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">{{ action.header }}</p>
+            {% else %}
+                <button hx-post="{{ action.url|default:'#' }}" hx-target="#task-{{ object_pk }}" hx-swap="outerHTML" class="block w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 {% if action.danger %}text-red-600 dark:text-red-400{% endif %}">
+                    {% if action.icon %}<i data-lucide="{{ action.icon }}" class="w-4 h-4"></i>{% endif %}
+                    {{ action.label }}
+                </button>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>

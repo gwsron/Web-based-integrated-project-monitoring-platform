@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Sign In - Project Monitor{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md">
+        <!-- Logo -->
+        <div class="text-center mb-8">
+            <a href="{% url 'dashboard:home' %}" class="inline-flex items-center gap-2 text-3xl font-bold text-primary-600 dark:text-primary-400">
+                <i data-lucide="layout-dashboard" class="w-10 h-10"></i>
+                <span>Project Monitor</span>
+            </a>
+            <p class="mt-4 text-gray-500 dark:text-gray-400">Sign in to your account</p>
+        </div>
+        
+        <!-- Login Form -->
+        <div class="card">
+            <div class="card-body p-6">
+                <form method="post" class="space-y-4">
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                    <div class="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm">
+                        {% for error in form.non_field_errors %}
+                        {{ error }}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <div>
+                        <label for="{{ form.username.id_for_label }}" class="form-label">Email or Username</label>
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                        <p class="text-red-500 text-sm mt-1">{{ form.username.errors }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div>
+                        <label for="{{ form.password.id_for_label }}" class="form-label">Password</label>
+                        <div class="relative">
+                            {{ form.password }}
+                            <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" onclick="togglePassword(this)">
+                                <i data-lucide="eye" class="w-5 h-5" id="toggle-icon"></i>
+                            </button>
+                        </div>
+                        {% if form.password.errors %}
+                        <p class="text-red-500 text-sm mt-1">{{ form.password.errors }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="flex items-center justify-between">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="remember" class="form-checkbox">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Remember me</span>
+                        </label>
+                        <a href="#" class="text-sm text-primary-600 hover:underline">Forgot password?</a>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-full py-3">
+                        <i data-lucide="log-in" class="w-4 h-4"></i> Sign In
+                    </button>
+                </form>
+                
+                <div class="mt-6 text-center">
+                    <p class="text-gray-500 dark:text-gray-400">
+                        Don't have an account? 
+                        <a href="{% url 'teams:register' %}" class="text-primary-600 hover:underline font-medium">Sign up</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Demo Credentials -->
+        <div class="mt-6 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg text-sm text-gray-600 dark:text-gray-400">
+            <p class="font-medium mb-2">Demo Credentials</p>
+            <p>Email: <code class="bg-gray-200 dark:bg-gray-700 px-1 rounded">demo@projectmonitor.local</code></p>
+            <p>Password: <code class="bg-gray-200 dark:bg-gray-700 px-1 rounded">demo123</code></p>
+        </div>
+    </div>
+</div>
+
+{% block extra_scripts %}
+<script>
+    function togglePassword(button) {
+        const input = button.previousElementSibling;
+        const icon = button.querySelector('i');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.setAttribute('data-lucide', 'eye-off');
+        } else {
+            input.type = 'password';
+            icon.setAttribute('data-lucide', 'eye');
+        }
+        lucide.createIcons();
+    }
+</script>
+{% endblock %}
